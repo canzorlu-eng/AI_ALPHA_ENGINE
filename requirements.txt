@@ -1,0 +1,39 @@
+# Core
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+websockets>=12.0
+pydantic>=2.7.0
+python-dotenv>=1.0.0
+httpx>=0.27.0
+aiohttp>=3.9.0
+
+# Data & NLP
+feedparser>=6.0.11          # RSS parsing
+tweepy>=4.14.0               # Twitter/X API v2
+praw>=7.7.1                  # Reddit API
+beautifulsoup4>=4.12.0
+lxml>=5.2.0
+nltk>=3.8.1
+textblob>=0.18.0             # Sentiment
+
+# Graph
+networkx>=3.3
+neo4j>=5.20.0                # Optional: graph DB backend
+
+# LLM / AI
+openai>=1.30.0               # Compatible with any OpenAI-SDK provider
+anthropic>=0.27.0
+tiktoken>=0.7.0
+
+# Scheduling & async
+apscheduler>=3.10.4
+asyncio-throttle>=1.0.2
+
+# Storage
+redis>=5.0.4                 # Signal cache + pub/sub
+sqlalchemy>=2.0.30
+aiosqlite>=0.20.0
+
+# Monitoring
+rich>=13.7.1                 # CLI pretty printing
+loguru>=0.7.2

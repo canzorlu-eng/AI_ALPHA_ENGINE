@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Alpha Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg: #0a0b0e;
+    --surface: #111318;
+    --surface2: #191c24;
+    --border: #252830;
+    --text: #e8eaf0;
+    --muted: #7c8394;
+    --accent: #7c6bff;
+    --accent2: #5b50d6;
+    --green: #22d49a;
+    --red: #f25c5c;
+    --amber: #f5a623;
+    --cyan: #38bdf8;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 24px; border-bottom: 1px solid var(--border);
+    background: rgba(10, 11, 14, 0.94); backdrop-filter: blur(10px);
+  }
+  .logo { font-family: var(--mono); font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
+  .btn {
+    font-family: var(--mono); font-size: 11px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: white;
+    padding: 8px 14px; border-radius: 8px;
+  }
+  .btn.alt { background: transparent; color: var(--muted); border-color: var(--border); }
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 64px); }
+  .sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: 18px 0; }
+  .sidebar h4 { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; padding: 0 20px 8px; }
+  .nav-item {
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    padding: 10px 20px; color: var(--muted); border-left: 2px solid transparent;
+  }
+  .nav-item.active { color: var(--text); border-left-color: var(--accent); background: rgba(124,107,255,0.08); }
+  .badge { font-family: var(--mono); font-size: 10px; border-radius: 12px; padding: 2px 8px; background: rgba(124,107,255,0.16); color: var(--accent); }
+  .sidebar-stats { padding: 16px 20px; display: grid; gap: 12px; }
+  .sidebar-stats .label { color: var(--muted); font-size: 10px; font-family: var(--mono); margin-bottom: 4px; }
+  .content { padding: 24px; display: grid; gap: 20px; }
+  .view { display: none; gap: 20px; }
+  .view.active { display: grid; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .metric { padding: 18px; }
+  .metric .label { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-bottom: 8px; }
+  .metric .value { font-size: 28px; font-weight: 600; }
+  .metric .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size: 12px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .card-body { padding: 18px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .select {
+    font-family: var(--mono); font-size: 11px; border-radius: 8px;
+    border: 1px solid var(--border); padding: 7px 10px;
+    background: var(--surface2); color: var(--text);
+  }
+  .signals-grid { display: grid; gap: 12px; }
+  .signal {
+    border: 1px solid var(--border); background: var(--surface2); border-radius: 10px; padding: 16px;
+    cursor: pointer;
+  }
+  .signal.buy { border-left: 3px solid var(--green); }
+  .signal.sell { border-left: 3px solid var(--red); }
+  .signal-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .signal-title { font-size: 14px; line-height: 1.45; }
+  .signal-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .tag { font-family: var(--mono); font-size: 10px; padding: 4px 8px; border-radius: 8px; height: fit-content; }
+  .tag.buy { background: rgba(34,212,154,0.15); color: var(--green); }
+  .tag.sell { background: rgba(242,92,92,0.15); color: var(--red); }
+  .bar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
+  .bar-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 6px; font-family: var(--mono); }
+  .bar-track { background: rgba(255,255,255,0.06); border-radius: 4px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; }
+  .market { background: var(--muted); }
+  .ai { background: var(--accent); }
+  .conf { background: var(--green); }
+  .signal-note { color: var(--muted); font-size: 12px; line-height: 1.6; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { font-size: 10px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; }
+  .mono { font-family: var(--mono); }
+  .console { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.8; max-height: 500px; overflow: auto; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
+  .pipeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  .step { text-align: center; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .step.active { border-color: var(--accent); }
+  .step.done { border-color: rgba(34,212,154,0.5); }
+  .step .icon { font-size: 18px; margin-bottom: 8px; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .bar-row { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="dot"></span> AI Alpha Engine</div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge" id="conn-badge">CONNECTING</span>
+    <button class="btn" id="scan-btn" onclick="triggerScan()">Run Scan</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h4>Navigation</h4>
+    <div class="nav-item active" onclick="showView('signals', this)">Signals <span class="badge" id="sig-badge">0</span></div>
+    <div class="nav-item" onclick="showView('markets', this)">Markets <span class="badge" id="mkt-badge">0</span></div>
+    <div class="nav-item" onclick="showView('pipeline', this)">Pipeline</div>
+    <div class="nav-item" onclick="showView('backtest', this)">Backtest <span class="badge" id="bt-badge">0</span></div>
+    <div class="nav-item" onclick="showView('log', this)">System Log</div>
+    <h4 style="margin-top:16px;">Live Stats</h4>
+    <div class="sidebar-stats">
+      <div><div class="label">LAST SCAN</div><div class="mono" id="sb-last-scan">—</div></div>
+      <div><div class="label">AVG EDGE</div><div id="sb-avg-edge">—</div></div>
+      <div><div class="label">RESOLVED</div><div id="sb-resolved">0</div></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <section class="view active" id="view-signals">
+      <div class="metrics">
+        <div class="card metric"><div class="label">Open Signals</div><div class="value" id="m-signals">0</div><div class="sub" id="m-signals-sub">No signals yet</div></div>
+        <div class="card metric"><div class="label">Avg Edge</div><div class="value" id="m-edge">—</div><div class="sub">AI vs market</div></div>
+        <div class="card metric"><div class="label">Markets Tracked</div><div class="value" id="m-markets">0</div><div class="sub">Polymarket live</div></div>
+        <div class="card metric"><div class="label">Scanning</div><div class="value" id="m-scan-status">Idle</div><div class="sub" id="m-scan-sub">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Active Signals</div>
+          <div class="controls">
+            <select class="select" id="filter-type" onchange="renderSignals()">
+              <option value="">All types</option>
+              <option value="BUY">BUY only</option>
+              <option value="SELL">SELL only</option>
+            </select>
+            <select class="select" id="filter-strength" onchange="renderSignals()">
+              <option value="">All strength</option>
+              <option value="STRONG">STRONG only</option>
+              <option value="MODERATE">MODERATE only</option>
+            </select>
+            <button class="btn alt" onclick="exportSignals()">Export JSON</button>
+          </div>
+        </div>
+        <div class="card-body"><div id="signals-container" class="signals-grid"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-markets">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Tracked Markets</div>
+          <div class="controls"><button class="btn alt" onclick="loadMarkets()">Refresh</button></div>
+        </div>
+        <div class="card-body" id="markets-container"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Cross-Market Coverage</div></div>
+        <div class="card-body" id="cross-market-container"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-pipeline">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Pipeline Status</div></div>
+        <div class="card-body"><div class="pipeline" id="pipeline-steps"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Pipeline Log</div></div>
+        <div class="card-body"><div class="console" id="pipeline-log"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-backtest">
+      <div class="metrics">
+        <div class="card metric"><div class="label">Resolved Signals</div><div class="value" id="bt-resolved">0</div><div class="sub">Resolved records</div></div>
+        <div class="card metric"><div class="label">Open Signals</div><div class="value" id="bt-open">0</div><div class="sub">Waiting outcome</div></div>
+        <div class="card metric"><div class="label">Ensemble Brier</div><div class="value" id="bt-brier">—</div><div class="sub">Lower is better</div></div>
+        <div class="card metric"><div class="label">Win Rate</div><div class="value" id="bt-winrate">—</div><div class="sub">Resolved directional accuracy</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Calibration Summary</div>
+          <div class="controls">
+            <button class="btn alt" onclick="loadBacktest()">Refresh</button>
+            <button class="btn alt" onclick="exportBacktest('json')">Export JSON</button>
+            <button class="btn alt" onclick="exportBacktest('csv')">Export CSV</button>
+          </div>
+        </div>
+        <div class="card-body" id="backtest-summary-container"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Recent Backtest Records</div></div>
+        <div class="card-body" id="backtest-records-container"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-log">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">System Log</div>
+          <div class="controls"><button class="btn alt" onclick="clearLog()">Clear</button></div>
+        </div>
+        <div class="card-body"><div class="console" id="main-log"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const API = '';
+let signals = [];
+let markets = [];
+let backtestSummary = null;
+let backtestRecords = [];
+let crossSummary = null;
+let ws = null;
+let isScanning = false;
+let reconnectTimer = null;
+
+const PIPELINE_STEPS = [
+  { id: 'ingest', icon: 'N', label: 'News' },
+  { id: 'sentiment', icon: 'S', label: 'Sentiment' },
+  { id: 'graphrag', icon: 'G', label: 'GraphRAG' },
+  { id: 'polymarket', icon: 'P', label: 'Polymarket' },
+  { id: 'oasis', icon: 'O', label: 'OASIS' },
+  { id: 'estimator', icon: 'E', label: 'Estimator' },
+  { id: 'signals', icon: '!', label: 'Signals' },
+];
+let pipelineState = {};
+
+function showView(id, el) {
+  document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  document.getElementById(`view-${id}`).classList.add('active');
+  el.classList.add('active');
+}
+
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtNum(n) {
+  const num = Number(n || 0);
+  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+  if (num >= 1000) return (num / 1000).toFixed(0) + 'K';
+  return num.toFixed(0);
+}
+
+function addLog(kind, msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  const html = `<div>[${t}] ${escHtml(msg)}</div>`;
+  ['main-log', 'pipeline-log'].forEach(id => {
+    const el = document.getElementById(id);
+    el.insertAdjacentHTML('afterbegin', html);
+    while (el.children.length > 200) el.removeChild(el.lastChild);
+  });
+}
+
+function clearLog() {
+  document.getElementById('main-log').innerHTML = '';
+}
+
+function setConnStatus(text) {
+  document.getElementById('conn-badge').textContent = text;
+}
+
+function setScanUI(scanning) {
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = scanning;
+  btn.textContent = scanning ? 'Scanning...' : 'Run Scan';
+  document.getElementById('m-scan-status').textContent = scanning ? 'Scanning' : 'Idle';
+  document.getElementById('m-scan-sub').textContent = scanning ? 'Pipeline running' : '—';
+}
+
+function renderPipeline() {
+  document.getElementById('pipeline-steps').innerHTML = PIPELINE_STEPS.map(step => {
+    const state = pipelineState[step.id] || 'pending';
+    return `<div class="step ${state}"><div class="icon">${step.icon}</div><div>${step.label}</div></div>`;
+  }).join('');
+}
+
+function resetPipeline() {
+  PIPELINE_STEPS.forEach(step => { pipelineState[step.id] = 'pending'; });
+  renderPipeline();
+}
+
+function advancePipeline(msg) {
+  const mapping = {
+    'ingested': 'ingest',
+    'sentiment': 'sentiment',
+    'graphrag': 'graphrag',
+    'polymarket': 'polymarket',
+    'oasis': 'oasis',
+    'estimator': 'estimator',
+    'signal': 'signals',
+  };
+  const lower = String(msg).toLowerCase();
+  for (const [keyword, stepId] of Object.entries(mapping)) {
+    if (lower.includes(keyword)) {
+      let activeReached = false;
+      for (const step of PIPELINE_STEPS) {
+        pipelineState[step.id] = activeReached ? pipelineState[step.id] : 'done';
+        if (step.id === stepId) {
+          activeReached = true;
+        }
+      }
+      const idx = PIPELINE_STEPS.findIndex(step => step.id === stepId);
+      if (idx >= 0 && idx + 1 < PIPELINE_STEPS.length) {
+        pipelineState[PIPELINE_STEPS[idx + 1].id] = 'active';
+      }
+      renderPipeline();
+      break;
+    }
+  }
+}
+
+function markAllPipelineDone() {
+  PIPELINE_STEPS.forEach(step => { pipelineState[step.id] = 'done'; });
+  renderPipeline();
+}
+
+function updateMetrics() {
+  document.getElementById('m-signals').textContent = signals.length;
+  document.getElementById('sig-badge').textContent = signals.length;
+  document.getElementById('m-markets').textContent = markets.length;
+  document.getElementById('mkt-badge').textContent = markets.length;
+  if (signals.length) {
+    const avgEdge = signals.reduce((sum, signal) => sum + Math.abs(Number(signal.edge_pp || 0)), 0) / signals.length;
+    document.getElementById('m-edge').textContent = `+${avgEdge.toFixed(1)}pp`;
+    document.getElementById('sb-avg-edge').textContent = `+${avgEdge.toFixed(1)}pp`;
+    const buys = signals.filter(signal => signal.signal_type === 'BUY').length;
+    document.getElementById('m-signals-sub').textContent = `${buys} BUY / ${signals.length - buys} SELL`;
+  } else {
+    document.getElementById('m-edge').textContent = '—';
+    document.getElementById('sb-avg-edge').textContent = '—';
+  }
+  if (backtestSummary) {
+    document.getElementById('sb-resolved').textContent = backtestSummary.resolved_signals ?? 0;
+    document.getElementById('bt-badge').textContent = backtestSummary.resolved_signals ?? 0;
+  }
+}
+
+function renderSignals() {
+  const type = document.getElementById('filter-type').value;
+  const strength = document.getElementById('filter-strength').value;
+  const filtered = signals.filter(signal =>
+    (!type || signal.signal_type === type) &&
+    (!strength || signal.strength === strength)
+  );
+  const container = document.getElementById('signals-container');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty">No signals to show.</div>`;
+    return;
+  }
+  container.innerHTML = filtered.map(signal => {
+    const typeClass = String(signal.signal_type || '').toLowerCase();
+    const conf = Math.round(Number(signal.confidence || 0) * 100);
+    return `
+      <div class="signal ${typeClass}" onclick="window.open('${signal.url}', '_blank')">
+        <div class="signal-head">
+          <div>
+            <div class="signal-title">${escHtml(signal.event)}</div>
+            <div class="signal-meta">${escHtml(signal.category || '—')} · ${escHtml(signal.event_type || 'generic')} · ${escHtml(signal.signal_family || 'ai_market')} · ${escHtml(signal.strength)}</div>
+          </div>
+          <div class="tag ${typeClass}">${escHtml(signal.signal_type)}</div>
+        </div>
+        <div class="bar-row">
+          <div>
+            <div class="bar-label"><span>Market</span><span>${Number(signal.market_odds).toFixed(1)}%</span></div>
+            <div class="bar-track"><div class="bar-fill market" style="width:${Number(signal.market_odds)}%"></div></div>
+          </div>
+          <div>
+            <div class="bar-label"><span>AI</span><span>${Number(signal.ai_predicted).toFixed(1)}%</span></div>
+            <div class="bar-track"><div class="bar-fill ai" style="width:${Number(signal.ai_predicted)}%"></div></div>
+          </div>
+          <div>
+            <div class="bar-label"><span>Confidence</span><span>${conf}%</span></div>
+            <div class="bar-track"><div class="bar-fill conf" style="width:${conf}%"></div></div>
+          </div>
+        </div>
+        <div class="mono">
+          Edge ${Number(signal.edge_pp).toFixed(1)}pp
+          ${signal.secondary_platform ? ` · ${escHtml(signal.primary_platform || 'primary')} ${Number(signal.market_odds).toFixed(1)}% vs ${escHtml(signal.secondary_platform)} ${Number(signal.secondary_yes_prob || 0).toFixed(1)}%` : ''}
+          ${signal.signal_family === 'ai_market' ? ` · LLM ${Number(signal.llm_probability || 50).toFixed(1)}% · OASIS ${Number(signal.oasis_probability || 50).toFixed(1)}%` : ''}
+        </div>
+        ${signal.reasoning ? `<div class="signal-note">${escHtml(signal.reasoning.slice(0, 220))}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderMarkets() {
+  const container = document.getElementById('markets-container');
+  if (!markets.length) {
+    container.innerHTML = `<div class="empty">No markets loaded yet.</div>`;
+    return;
+  }
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>Question</th><th>Category</th><th>Type</th><th>Yes %</th><th>Volume</th><th>Link</th></tr></thead>
+      <tbody>
+        ${markets.map(market => `
+          <tr>
+            <td>${escHtml(market.question)}</td>
+            <td>${escHtml(market.category || '—')}</td>
+            <td>${escHtml(market.event_type || 'generic')}</td>
+            <td class="mono">${Number(market.yes_prob).toFixed(1)}%</td>
+            <td class="mono">$${fmtNum(market.volume_usd)}</td>
+            <td><a href="${market.url}" target="_blank" style="color:var(--accent)">View</a></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+
+  const cross = crossSummary || {};
+  const crossContainer = document.getElementById('cross-market-container');
+  crossContainer.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+      <div class="card metric"><div class="label">Manifold Quotes</div><div class="value">${cross.manifold_quotes ?? 0}</div></div>
+      <div class="card metric"><div class="label">Metaculus Quotes</div><div class="value">${cross.metaculus_quotes ?? 0}</div></div>
+      <div class="card metric"><div class="label">Cross Matches</div><div class="value">${(cross.matched_manifold_events ?? 0) + (cross.matched_metaculus_events ?? 0)}</div></div>
+    </div>
+    ${(cross.recent_cross_signals || []).length ? `
+      <table>
+        <thead><tr><th>Signal</th><th>Family</th><th>Platforms</th><th>Edge</th></tr></thead>
+        <tbody>
+          ${(cross.recent_cross_signals || []).map(signal => `
+            <tr>
+              <td>${escHtml(signal.event)}</td>
+              <td>${escHtml(signal.signal_family)}</td>
+              <td>${escHtml(signal.primary_platform || 'polymarket')}${signal.secondary_platform ? ' vs ' + escHtml(signal.secondary_platform) : ''}</td>
+              <td class="mono">${Number(signal.edge_pp).toFixed(1)}pp</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    ` : '<div class="empty">No cross-market matches yet.</div>'}
+  `;
+}
+
+function renderBacktest() {
+  const summary = backtestSummary || {};
+  document.getElementById('bt-resolved').textContent = summary.resolved_signals ?? 0;
+  document.getElementById('bt-open').textContent = summary.open_signals ?? 0;
+  document.getElementById('bt-brier').textContent = summary.ensemble_brier != null ? Number(summary.ensemble_brier).toFixed(4) : '—';
+  document.getElementById('bt-winrate').textContent = summary.ensemble_win_rate != null ? `${(Number(summary.ensemble_win_rate) * 100).toFixed(1)}%` : '—';
+
+  const modelStats = summary.model_stats || [];
+  const categoryStats = summary.category_stats || [];
+  document.getElementById('backtest-summary-container').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <div class="card-title" style="margin-bottom:10px;">Model Stats</div>
+        <table>
+          <thead><tr><th>Model</th><th>Resolved</th><th>Avg Brier</th></tr></thead>
+          <tbody>
+            ${modelStats.length ? modelStats.map(row => `
+              <tr>
+                <td>${escHtml(row.model)}</td>
+                <td>${row.resolved ?? 0}</td>
+                <td>${row.avg_brier != null ? Number(row.avg_brier).toFixed(4) : '—'}</td>
+              </tr>
+            `).join('') : '<tr><td colspan="3">No resolved records yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:10px;">Best Categories</div>
+        <table>
+          <thead><tr><th>Category</th><th>Resolved</th><th>Win Rate</th><th>Avg Edge</th><th>Avg Brier</th></tr></thead>
+          <tbody>
+            ${categoryStats.length ? categoryStats.slice(0, 8).map(row => `
+              <tr>
+                <td>${escHtml(row.key)}</td>
+                <td>${row.resolved ?? 0}</td>
+                <td>${row.win_rate != null ? `${(Number(row.win_rate) * 100).toFixed(1)}%` : '—'}</td>
+                <td>${row.avg_edge_pp != null ? `${Number(row.avg_edge_pp).toFixed(1)}pp` : '—'}</td>
+                <td>${row.avg_brier != null ? Number(row.avg_brier).toFixed(4) : '—'}</td>
+              </tr>
+            `).join('') : '<tr><td colspan="5">No category stats yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const container = document.getElementById('backtest-records-container');
+  if (!backtestRecords.length) {
+    container.innerHTML = `<div class="empty">No backtest records yet.</div>`;
+    return;
+  }
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>Question</th><th>Status</th><th>Outcome</th><th>AI %</th><th>Edge</th><th>Brier</th><th>Resolved At</th></tr></thead>
+      <tbody>
+        ${backtestRecords.map(record => `
+          <tr>
+            <td>${escHtml(record.event_question)}</td>
+            <td>${escHtml(record.status)}</td>
+            <td>${escHtml(record.outcome || '—')}</td>
+            <td class="mono">${Number(record.ai_probability).toFixed(1)}%</td>
+            <td class="mono">${Number(record.edge_pp).toFixed(1)}pp</td>
+            <td class="mono">${record.brier_score != null ? Number(record.brier_score).toFixed(4) : '—'}</td>
+            <td>${record.resolved_at ? new Date(record.resolved_at).toLocaleString() : '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function exportSignals() {
+  const blob = new Blob([JSON.stringify(signals, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `alpha_signals_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function exportBacktest(fmt) {
+  window.open(`${API}/backtest/export?fmt=${fmt}`, '_blank');
+}
+
+async function fetchSignals() {
+  try {
+    const response = await fetch(`${API}/signals`);
+    const data = await response.json();
+    signals = data.signals || [];
+    renderSignals();
+    updateMetrics();
+  } catch (err) {
+    addLog('err', `Failed to fetch signals: ${err}`);
+  }
+}
+
+async function loadMarkets() {
+  try {
+    const [marketsRes, crossRes] = await Promise.all([
+      fetch(`${API}/markets`),
+      fetch(`${API}/cross-market/summary`),
+    ]);
+    const data = await marketsRes.json();
+    crossSummary = await crossRes.json();
+    markets = data.markets || [];
+    renderMarkets();
+    updateMetrics();
+  } catch (err) {
+    addLog('err', `Failed to fetch markets: ${err}`);
+  }
+}
+
+async function loadBacktest() {
+  try {
+    const [summaryRes, recordsRes] = await Promise.all([
+      fetch(`${API}/backtest/summary`),
+      fetch(`${API}/backtest/records?limit=100`),
+    ]);
+    backtestSummary = await summaryRes.json();
+    const recordsData = await recordsRes.json();
+    backtestRecords = recordsData.records || [];
+    renderBacktest();
+    updateMetrics();
+  } catch (err) {
+    addLog('err', `Failed to fetch backtest data: ${err}`);
+  }
+}
+
+async function fetchHealth() {
+  try {
+    const response = await fetch(`${API}/health`);
+    const data = await response.json();
+    if (data.last_scan) {
+      document.getElementById('sb-last-scan').textContent = new Date(data.last_scan).toLocaleString();
+    }
+    isScanning = Boolean(data.scanning);
+    setScanUI(isScanning);
+  } catch (err) {}
+}
+
+async function triggerScan() {
+  if (isScanning) return;
+  try {
+    const response = await fetch(`${API}/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_markets: 20 }),
+    });
+    const data = await response.json();
+    if (data.status === 'already_scanning') {
+      addLog('warn', 'Scan already in progress');
+    } else {
+      addLog('info', 'Manual scan triggered');
+    }
+  } catch (err) {
+    addLog('err', `Scan trigger failed: ${err}`);
+  }
+}
+
+function ingestSignal(signal) {
+  const idx = signals.findIndex(item => item.id === signal.id);
+  if (idx >= 0) {
+    signals[idx] = signal;
+  } else {
+    signals.unshift(signal);
+  }
+  renderSignals();
+  updateMetrics();
+}
+
+function handleWsMessage(msg) {
+  switch (msg.type) {
+    case 'scan_start':
+      isScanning = true;
+      setConnStatus('SCANNING');
+      setScanUI(true);
+      resetPipeline();
+      addLog('info', 'Scan started');
+      break;
+    case 'scan_complete':
+      isScanning = false;
+      setConnStatus('LIVE');
+      setScanUI(false);
+      markAllPipelineDone();
+      addLog('info', `Scan complete: ${msg.signal_count} signals, ${msg.market_count} markets, ${msg.resolved_updates || 0} resolved`);
+      loadMarkets();
+      loadBacktest();
+      break;
+    case 'signal':
+      ingestSignal(msg.data);
+      break;
+    case 'log':
+      addLog('info', msg.msg || '');
+      advancePipeline(msg.msg || '');
+      break;
+    case 'error':
+      isScanning = false;
+      setConnStatus('LIVE');
+      setScanUI(false);
+      addLog('err', msg.msg || 'Unknown error');
+      break;
+    case 'pong':
+      break;
+  }
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const host = API ? new URL(API).host : location.host;
+  ws = new WebSocket(`${proto}://${host}/ws/signals`);
+  ws.onopen = () => {
+    setConnStatus('LIVE');
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+  };
+  ws.onmessage = ({ data }) => handleWsMessage(JSON.parse(data));
+  ws.onclose = () => {
+    setConnStatus('RECONNECT');
+    reconnectTimer = setTimeout(connectWS, 5000);
+  };
+  ws.onerror = () => addLog('err', 'WebSocket error');
+  setInterval(() => {
+    if (ws && ws.readyState === 1) ws.send('ping');
+  }, 30000);
+}
+
+PIPELINE_STEPS.forEach(step => { pipelineState[step.id] = 'pending'; });
+renderPipeline();
+connectWS();
+fetchHealth();
+fetchSignals();
+loadMarkets();
+loadBacktest();
+</script>
+</body>
+</html>
