@@ -204,6 +204,16 @@ At `http://localhost:8000`, the UI can now display:
 
 ## API And Dashboard
 
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # fill API keys
+python -m api.server
+```
+
+```text
+python -m pip install fastapi uvicorn[standard] aiofiles
+```
+
 Run the app:
 
 ```bash
@@ -215,6 +225,12 @@ Open the dashboard:
 ```text
 http://localhost:8000
 ```
+
+Demo (key olmadan):
+```python run.py --demo```
+
+Gerçek scan:
+```python run.py --markets 20```
 
 Main endpoints:
 - `GET /health`
